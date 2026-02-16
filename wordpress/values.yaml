@@ -1,16 +1,42 @@
+# Default values for wordpress.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+## @section Global parameters
+## @param nameOverride String to partially override wordpress.fullname
+## @param fullnameOverride String to fully override wordpress.fullname
+
+nameOverride: ""
+fullnameOverride: ""
+
+## @section MySQL parameters
+
 mysql:
+  ## @param mysql.image.repository MySQL image repository
+  ## @param mysql.image.tag MySQL image tag
+  ## @param mysql.image.pullPolicy MySQL image pull policy
   image:
     repository: mysql
     tag: "8.0"
+    pullPolicy: IfNotPresent
+  
+  ## @param mysql.replicas Number of MySQL replicas
   replicas: 1
+  
+  ## @param mysql.storage.size MySQL PVC size
+  ## @param mysql.storage.storageClassName MySQL PVC storage class
   storage:
     size: 1Gi
     storageClassName: standard
+  
+  ## @param mysql.secrets MySQL credentials
   secrets:
     rootPassword: "rootpassword123"
     database: "wordpress"
     user: "wpuser"
     password: "wppassword123"
+  
+  ## @param mysql.resources MySQL resource requests and limits
   resources:
     requests:
       memory: "256Mi"
@@ -18,18 +44,56 @@ mysql:
     limits:
       memory: "512Mi"
       cpu: "500m"
+  
+  ## @param mysql.nodeSelector Node labels for MySQL pod assignment
+  nodeSelector: {}
+  
+  ## @param mysql.tolerations Tolerations for MySQL pod assignment
+  tolerations: []
+  
+  ## @param mysql.affinity Affinity for MySQL pod assignment
+  affinity: {}
+  
+  ## @param mysql.podAnnotations Annotations for MySQL pods
+  podAnnotations: {}
+  
+  ## @param mysql.podSecurityContext MySQL pod security context
+  podSecurityContext:
+    fsGroup: 999
+  
+  ## @param mysql.securityContext MySQL container security context
+  securityContext:
+    runAsUser: 999
+    runAsNonRoot: true
+    allowPrivilegeEscalation: false
+
+## @section WordPress parameters
 
 wordpress:
+  ## @param wordpress.image.repository WordPress image repository
+  ## @param wordpress.image.tag WordPress image tag
+  ## @param wordpress.image.pullPolicy WordPress image pull policy
   image:
     repository: wordpress
-    tag: latest
+    tag: "6.4.2"
+    pullPolicy: IfNotPresent
+  
+  ## @param wordpress.replicas Number of WordPress replicas
   replicas: 1
+  
+  ## @param wordpress.storage.size WordPress PVC size
+  ## @param wordpress.storage.storageClassName WordPress PVC storage class
   storage:
     size: 3Gi
     storageClassName: standard
+  
+  ## @param wordpress.service.type WordPress service type
+  ## @param wordpress.service.port WordPress service port
   service:
     type: ClusterIP
     port: 80
+  
+  ## @param wordpress.resources WordPress resource requests and limits
   resources:
     requests:
       memory: "256Mi"
@@ -37,8 +101,47 @@ wordpress:
     limits:
       memory: "512Mi"
       cpu: "500m"
+  
+  ## @param wordpress.nodeSelector Node labels for WordPress pod assignment
+  nodeSelector: {}
+  
+  ## @param wordpress.tolerations Tolerations for WordPress pod assignment
+  tolerations: []
+  
+  ## @param wordpress.affinity Affinity for WordPress pod assignment
+  affinity: {}
+  
+  ## @param wordpress.podAnnotations Annotations for WordPress pods
+  podAnnotations: {}
+  
+  ## @param wordpress.podSecurityContext WordPress pod security context
+  podSecurityContext:
+    fsGroup: 33
+  
+  ## @param wordpress.securityContext WordPress container security context
+  securityContext:
+    runAsUser: 33
+    runAsNonRoot: true
+    allowPrivilegeEscalation: false
+
+## @section Ingress parameters
 
 ingress:
+  ## @param ingress.enabled Enable ingress controller resource
   enabled: true
+  
+  ## @param ingress.className IngressClass that will be used
   className: nginx
+  
+  ## @param ingress.host Hostname for the ingress
   host: wordpress.wzops.de
+  
+  ## @param ingress.annotations Additional annotations for the Ingress resource
+  annotations: {}
+    # cert-manager.io/cluster-issuer: letsencrypt-prod
+    # nginx.ingress.kubernetes.io/ssl-redirect: "true"
+  
+  ## @param ingress.tls Enable TLS configuration
+  tls:
+    enabled: false
+    secretName: wordpress-tls
