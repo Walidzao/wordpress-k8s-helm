@@ -1,9 +1,9 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ .Release.Name }}-wordpress-pvc
+  name: {{ include "wordpress.fullname" . }}-pvc
   labels:
-    app: {{ .Release.Name }}
+    {{- include "wordpress.wordpress.labels" . | nindent 4 }}
 spec:
   accessModes:
     - ReadWriteOnce

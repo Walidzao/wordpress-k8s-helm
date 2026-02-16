@@ -1,51 +1,62 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ .Release.Name }}-mysql
+  name: {{ include "wordpress.mysql.fullname" . }}
   labels:
-    app: {{ .Release.Name }}
-    tier: mysql
+    {{- include "wordpress.mysql.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.mysql.replicas }}
   selector:
     matchLabels:
-      app: {{ .Release.Name }}
-      tier: mysql
+      {{- include "wordpress.mysql.selectorLabels" . | nindent 6 }}
   strategy:
     type: Recreate
   template:
     metadata:
+      {{- with .Values.mysql.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       labels:
-        app: {{ .Release.Name }}
-        tier: mysql
+        {{- include "wordpress.mysql.selectorLabels" . | nindent 8 }}
     spec:
+      {{- with .Values.mysql.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
-      - image: {{ .Values.mysql.image.repository }}:{{ .Values.mysql.image.tag }}
-        name: mysql
+      - name: mysql
+        image: {{ .Values.mysql.image.repository }}:{{ .Values.mysql.image.tag }}
+        imagePullPolicy: {{ .Values.mysql.image.pullPolicy }}
+        {{- with .Values.mysql.securityContext }}
+        securityContext:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
         env:
         - name: MYSQL_ROOT_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: {{ .Release.Name }}-mysql-secret
+              name: {{ include "wordpress.mysql.fullname" . }}-secret
               key: mysql-root-password
         - name: MYSQL_DATABASE
           valueFrom:
             secretKeyRef:
-              name: {{ .Release.Name }}-mysql-secret
+              name: {{ include "wordpress.mysql.fullname" . }}-secret
               key: mysql-database
         - name: MYSQL_USER
           valueFrom:
             secretKeyRef:
-              name: {{ .Release.Name }}-mysql-secret
+              name: {{ include "wordpress.mysql.fullname" . }}-secret
               key: mysql-user
         - name: MYSQL_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: {{ .Release.Name }}-mysql-secret
+              name: {{ include "wordpress.mysql.fullname" . }}-secret
               key: mysql-password
         ports:
-        - containerPort: 3306
-          name: mysql
+        - name: mysql
+          containerPort: 3306
+          protocol: TCP
         volumeMounts:
         - name: mysql-persistent-storage
           mountPath: /var/lib/mysql
@@ -61,6 +72,7 @@ spec:
           initialDelaySeconds: 30
           periodSeconds: 10
           timeoutSeconds: 5
+          failureThreshold: 3
         readinessProbe:
           exec:
             command:
@@ -71,7 +83,20 @@ spec:
           initialDelaySeconds: 5
           periodSeconds: 5
           timeoutSeconds: 1
+          failureThreshold: 3
       volumes:
       - name: mysql-persistent-storage
         persistentVolumeClaim:
-          claimName: {{ .Release.Name }}-mysql-pvc
+          claimName: {{ include "wordpress.mysql.fullname" . }}-pvc
+      {{- with .Values.mysql.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.mysql.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.mysql.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
