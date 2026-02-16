@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-wordpress
+  labels:
+    app: {{ .Release.Name }}
+    tier: frontend
+spec:
+  ports:
+    - port: {{ .Values.wordpress.service.port }}
+  selector:
+    app: {{ .Release.Name }}
+    tier: frontend
+  type: {{ .Values.wordpress.service.type }}
